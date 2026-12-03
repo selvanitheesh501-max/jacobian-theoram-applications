@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>5 Floor Apartment 3D Simulator</title>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial}
+header{padding:17px;background:#18263c}
+header h1{color:#5ddcff;margin:0;font-size:23px}
+header p{color:#c1cede;font-size:13px}
+.app{display:grid;grid-template-columns:285px 1fr;gap:14px;padding:14px}
+.panel,.viewer,.card{
+ background:#1b2a40;border:1px solid #354760;
+ border-radius:12px;padding:15px
+}
+h2{font-size:17px;color:#5ddcff;margin:0 0 14px}
+label{display:block;font-size:13px;margin:12px 0 6px;color:#d8e5f4}
+input{
+ width:100%;padding:10px;border-radius:7px;
+ background:#293d56;color:white;border:1px solid #61738a
+}
+button{
+ width:100%;padding:11px;border:0;border-radius:7px;
+ background:#078bbd;color:white;font-weight:bold;
+ cursor:pointer;margin-top:8px
+}
+button:hover{background:#0aa6d9}
+button.secondary{background:#34465e}
+#scene{width:100%;height:590px;overflow:hidden;border-radius:8px}
+#scene canvas{display:block}
+.viewerhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.hint{font-size:12px;color:#c3d2e2;padding-top:10px;line-height:1.7}
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 14px 18px}
+.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stat{background:#293d56;border-radius:8px;padding:12px}
+.stat small{color:#c0cddd}
+.stat strong{display:block;color:#5ddcff;font-size:19px;margin-top:7px}
+.matrix{background:#101827;padding:14px;border-radius:8px;white-space:pre;font-family:monospace;line-height:2}
+.info{font-size:13px;color:#d0dceb;line-height:1.9}
+@media(max-width:800px){
+ .app{grid-template-columns:1fr}
+ .bottom{grid-template-columns:1fr}
+ #scene{height:430px}
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>5 FLOOR APARTMENT – 3D SIMULATOR</h1>
+<p>Modern Apartment | Interior Walkthrough | Jacobian Engineering Project</p>
+</header>
+
+<div class="app">
+
+<section class="panel">
+<h2>Building Measurements</h2>
+
+<label>Number of Floors</label>
+<input id="floors" type="number" value="5" readonly>
+
+<label>Length (metres)</label>
+<input id="length" type="number" value="30" min="15" max="60" step="1">
+
+<label>Breadth (metres)</label>
+<input id="breadth" type="number" value="20" min="12" max="40" step="1">
+
+<label>Floor Height (metres)</label>
+<input id="height" type="number" value="3" min="2.5" max="4" step=".1">
+
+<label>Wall Thickness (metres)</label>
+<input id="wall" type="number" value=".2" min=".1" max=".5" step=".05">
+
+<label>Apartment Colour</label>
+<input id="colour" type="color" value="#e5e8ed">
+
+<button id="build">BUILD APARTMENT</button>
+
+<h2 style="margin-top:22px">3D Viewing Modes</h2>
+<button id="exterior">EXTERIOR VIEW</button>
+<button id="cutaway" class="secondary">CUTAWAY VIEW</button>
+
+<label>Select Floor</label>
+<select id="floorSelect" style="width:100%;padding:10px;background:#293d56;color:white;border-radius:7px">
+<option value="0">Ground Floor</option>
+<option value="1">First Floor</option>
+<option value="2">Second Floor</option>
+<option value="3">Third Floor</option>
+<option value="4">Fourth Floor</option>
+</select>
+
+<button id="floorView" class="secondary">VIEW SELECTED FLOOR</button>
+<button id="walk">ENTER APARTMENT / WALK</button>
+<button id="stopWalk" class="secondary">STOP WALKING</button>
+
+<p class="hint">
+Walking controls:<br>
+W – Forward<br>
+S – Backward<br>
+A – Left<br>
+D – Right<br>
+Mouse – Look around<br>
+ESC – Exit walking mode
+</p>
+</section>
+
+<section class="viewer">
+<div class="viewerhead">
+<h2>Live Apartment 3D Model</h2>
+<span style="font-size:12px;color:#b9c9dc">5 Floors | 20 Flats</span>
+</div>
+<div id="scene"></div>
+<div class="hint" id="status">Apartment is ready to build.</div>
+</section>
+
+</div>
+
+<div class="bottom">
+
+<section class="card">
+<h2>Jacobian Matrix</h2>
+<div class="matrix" id="matrix">Loading...</div>
+<div class="statgrid">
+<div class="stat"><small>Total Flats</small><strong>20</strong></div>
+<div class="stat"><small>Total Height</small><strong id="totalHeight">15 m</strong></div>
+<div class="stat"><small>Floor Area</small><strong id="area">600 m²</strong></div>
+<div class="stat"><small>Bounding Volume</small><strong id="volume">9000 m³</strong></div>
+</div>
+</section>
+
+<section class="card">
+<h2>Apartment Information</h2>
+<div class="info" id="details">
+5 floors<br>
+4 flats per residential floor<br>
+Total: 20 flats<br>
+Ground floor: Parking and reception<br>
+Lift and staircase<br>
+Terrace and water tank<br>
+Each flat: Living room, kitchen, bedrooms and bathroom
+</div>
+</section>
+
+</div>
+
+<script type="module">
+import * as THREE from "three";
+import {OrbitControls} from "three/addons/controls/OrbitControls.js";
+import {PointerLockControls} from "three/addons/controls/PointerLockControls.js";
+
+// SCENE SETUP
+
+const container=document.getElementById("scene");
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color("#b8d4e8");
+
+const camera=new THREE.PerspectiveCamera(
+60,container.clientWidth/container.clientHeight,.1,500
+);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(container.clientWidth,container.clientHeight);
+renderer.shadowMap.enabled=true;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+container.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x667788,2));
+
+const sun=new THREE.DirectionalLight(0xffffff,2.3);
+sun.position.set(-20,30,20);
+sun.castShadow=true;
+scene.add(sun);
+
+const ground=new THREE.Mesh(
+ new THREE.PlaneGeometry(150,150),
+ new THREE.MeshStandardMaterial({color:"#829e78"})
+);
+ground.rotation.x=-Math.PI/2;
+ground.position.y=-.2;
+ground.receiveShadow=true;
+scene.add(ground);
+
+const grid=new THREE.GridHelper(100,50,0x687f91,0xb3c3cf);
+grid.position.y=-.18;
+scene.add(grid);
+
+const orbit=new OrbitControls(camera,renderer.domElement);
+orbit.enableDamping=true;
+orbit.target.set(0,7,0);
+
+const pointer=new PointerLockControls(camera,renderer.domElement);
+
+let building=new THREE.Group();
+scene.add(building);
+
+let frontWalls=[];
+let doorObjects=[];
+let walking=false;
+let keys={};
+
+let data={L:30,B:20,H:3,F:5,W:.2};
+
+// MATERIALS
+
+function material(color,extra={}){
+ return new THREE.MeshStandardMaterial({
+  color,roughness:.75,...extra
+ });
+}
+
+const concrete=material("#aeb9c4");
+const wood=material("#80583b");
+const white=material("#f1eee6");
+const glass=material("#69c8eb",{transparent:true,opacity:.5});
+const dark=material("#273443");
+const sofaMaterial=material("#536e89");
+const bedMaterial=material("#d9d1c4");
+
+// BOX
+
+function box(parent,x,y,z,w,h,d,mat,front=false){
+ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+ m.position.set(x,y,z);
+ m.castShadow=true;
+ m.receiveShadow=true;
+ parent.add(m);
+ if(front) frontWalls.push(m);
+ return m;
+}
+
+// SIMPLE FURNITURE
+
+function sofa(g,x,y,z,s){
+ box(g,x,y+s*.35,z,s*1.8,s*.55,s*.7,sofaMaterial);
+ box(g,x,y+s*.68,z-s*.28,s*1.8,s*.55,.13,sofaMaterial);
+ box(g,x-s*.85,y+s*.5,z,.13,s*.7,s*.7,sofaMaterial);
+ box(g,x+s*.85,y+s*.5,z,.13,s*.7,s*.7,sofaMaterial);
+}
+
+function bed(g,x,y,z,s){
+ box(g,x,y+s*.2,z,s*1.5,s*.3,s*1.9,wood);
+ box(g,x,y+s*.4,z,s*1.45,.13,s*1.8,bedMaterial);
+ box(g,x,y+s*.5,z-s*.55,s*.65,.14,s*.35,white);
+ box(g,x,y+s*.7,z+s*.9,s*1.5,s*.7,.12,wood);
+}
+
+function table(g,x,y,z,s){
+ box(g,x,y+s*.75,z,s*1.4,.13,s,wood);
+ for(let a of [-1,1]){
+  for(let b of [-1,1]){
+   box(g,x+a*s*.55,y+s*.37,z+b*s*.35,.1,s*.75,.1,wood);
+  }
+ }
+}
+
+function chair(g,x,y,z,s){
+ box(g,x,y+s*.4,z,s*.5,.12,s*.5,wood);
+ box(g,x,y+s*.8,z+s*.2,s*.5,s*.7,.1,wood);
+}
+
+function kitchen(g,x,y,z,s){
+ box(g,x,y+s*.45,z,s*1.8,s*.85,s*.55,white);
+ box(g,x,y+s*.9,z,s*1.85,.12,s*.6,dark);
+ box(g,x+s*.4,y+s*.92,z,s*.4,.04,s*.35,glass);
+ box(g,x+s*1.15,y+s*.85,z,s*.55,s*1.7,s*.55,white);
+}
+
+function bathroom(g,x,y,z,s){
+ box(g,x,y+s*.3,z,s*.55,s*.6,s*.6,white);
+ box(g,x,y+s*.65,z,s*.6,.1,s*.6,white);
+ box(g,x,y+s*.95,z+s*.2,s*.5,s*.65,.25,white);
+ box(g,x+s*.6,y+s*.55,z,s*.6,.1,s*.5,white);
+}
+
+function wardrobe(g,x,y,z,s){
+ box(g,x,y+s*.85,z,s*.8,s*1.7,s*.5,wood);
+ box(g,x,y+s*.85,z-s*.26,.04,s*1.5,.03,white);
+}
+
+function tv(g,x,y,z,s){
+ box(g,x,y+s*.4,z,s*1.6,s*.7,s*.35,wood);
+ box(g,x,y+s*1.1,z,s*1.4,s*.8,.08,dark);
+}
+
+// DOORS
+
+function makeDoor(g,x,y,z,rotation,w,h){
+ const pivot=new THREE.Group();
+ pivot.position.set(x,y,z);
+ pivot.rotation.y=rotation;
+ g.add(pivot);
+
+ const panel=box(pivot,w/2,h/2,0,w,h,.1,wood);
+ doorObjects.push({pivot,open:false,panel});
+}
+
+// WINDOWS
+
+function makeWindow(g,x,y,z,w,h){
+ box(g,x,y,z,w,h,.08,glass);
+ box(g,x,y+h/2,z,w+.12,.08,.1,white);
+ box(g,x,y-h/2,z,w+.12,.08,.1,white);
+ box(g,x-w/2,y,z,.08,h,.1,white);
+ box(g,x+w/2,y,z,.08,h,.1,white);
+}
+
+// ROOM LABEL
+
+function label(g,name,x,y,z){
+ const c=document.createElement("canvas");
+ c.width=512;c.height=128;
+ const ctx=c.getContext("2d");
+ ctx.fillStyle="rgba(20,30,45,.8)";
+ ctx.fillRect(0,0,512,128);
+ ctx.fillStyle="white";
+ ctx.font="bold 40px Arial";
+ ctx.textAlign="center";
+ ctx.fillText(name,256,82);
+
+ const tex=new THREE.CanvasTexture(c);
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({
+  map:tex,transparent:true
+ }));
+ sprite.position.set(x,y,z);
+ sprite.scale.set(3,.7,1);
+ g.add(sprite);
+}
+
+// FLAT DESIGN
+
+function createFlat(g,cx,cz,y,s,flatNo){
+
+ // Living area
+ sofa(g,cx-s*.65,y,cz-s*.55,s*.65);
+ table(g,cx-s*.65,y,cz-s*1.1,s*.35);
+ tv(g,cx-s*.65,y,cz-s*1.45,s*.4);
+
+ // Kitchen
+ kitchen(g,cx+s*.55,y,cz-s*.9,s*.4);
+
+ // Bedroom
+ bed(g,cx-s*.55,y,cz+s*.8,s*.48);
+ wardrobe(g,cx+s*.45,y,cz+s*1.2,s*.4);
+
+ // Dining
+ table(g,cx+s*.5,y,cz+s*.0,s*.4);
+ chair(g,cx+s*.5,y,cz-s*.4,s*.3);
+ chair(g,cx+s*.5,y,cz+s*.4,s*.3);
+
+ // Bathroom
+ bathroom(g,cx+s*.65,y,cz+s*1.4,s*.35);
+
+ label(g,"FLAT "+flatNo,cx,y+2.65,cz);
+}
+
+// FLOOR CONSTRUCTION
+
+function createFloor(level){
+
+ const L=data.L;
+ const B=data.B;
+ const H=data.H;
+ const W=data.W;
+ const y=level*H;
+ const group=new THREE.Group();
+ building.add(group);
+
+ // Floor slab
+ box(group,0,y,0,L,.18,B,concrete);
+
+ // Outer walls
+ const wallMat=material(document.getElementById("colour").value);
+
+ box(group,0,y+H/2,-B/2,L,H,W,wallMat,true);
+ box(group,0,y+H/2,B/2,L,H,W,wallMat);
+ box(group,-L/2,y+H/2,0,W,H,B,wallMat);
+ box(group,L/2,y+H/2,0,W,H,B,wallMat);
+
+ // Central corridor
+ const corridor=2.8;
+ const flatDepth=(B-corridor)/2;
+
+ // Partition walls beside corridor, leaving doorway openings
+ const doorW=1.1;
+ const doorH=Math.min(2.1,H*.75);
+
+ for(let side of [-1,1]){
+  const z=side*(corridor/2+flatDepth/2);
+
+  // Two flat divisions along length
+  for(let half of [-1,1]){
+   const cx=half*L/4;
+   const gap=doorW;
+   const seg=(L/2-gap)/2;
+
+   box(group,cx-L/4+seg/2,y+H/2,z,
+    seg,H,W,wallMat);
+
+   box(group,cx+L/4-seg/2,y+H/2,z,
+    seg,H,W,wallMat);
+
+   box(group,cx,y+H-(H-doorH)/2,z,
+    gap,H-doorH,W,wallMat);
+
+   makeDoor(group,cx-gap/2,y,z,0,gap,doorH);
+
+   createFlat(group,cx,z,y+.1,Math.min(flatDepth/3,3.2),level*4+(side===-1?1:3)+(half===1?1:0));
+  }
+ }
+
+ // Corridor floor
+ box(group,0,y+.1,0,L,.08,corridor,material("#d5d0c6"));
+
+ // Corridor lights
+ for(let x=-L/2+3;x<L/2;x+=6){
+  const light=new THREE.PointLight(0xffe7bf,1.4,8);
+  light.position.set(x,y+H-.25,0);
+  group.add(light);
+ }
+
+ // Elevator shaft at center
+ const shaftX=0;
+ const shaftZ=0;
+ box(group,shaftX,y+H/2,shaftZ,2.4,H,2.4,material("#6d7f91"));
+ box(group,shaftX,y+H/2,shaftZ,2.0,H-.15,2.0,material("#263746"));
+ box(group,shaftX,y+H/2,shaftZ-1.22,1.1,doorH,.08,material("#a8b6c4"));
+
+ // Staircase near rear end
+ for(let i=0;i<10;i++){
+  box(group,L*.39,y+i*.16+ .1,B*.28+i*.12,
+   2.1,.18,.55,material("#a6aeb7"));
+ }
+
+ // Windows
+ for(let x of [-L*.32,L*.32]){
+  makeWindow(group,x,y+H*.6,-B/2+.08,2.1,1.35);
+  makeWindow(group,x,y+H*.6,B/2-.08,2.1,1.35);
+ }
+
+ label(group,level===0?"GROUND FLOOR":"FLOOR "+(level+1),0,y+H-.15,0);
+
+}
+
+// GROUND FLOOR PARKING
+
+function createParking(){
+ const g=new THREE.Group();
+ building.add(g);
+
+ const y=.15;
+ for(let i=0;i<6;i++){
+  const x=-12+i*4.8;
+
+  // Parking bay lines
+  box(g,x,y,-6,.06,.04,7,white);
+
+  // Simple parked cars
+  const car=new THREE.Group();
+  car.position.set(x,y,-6);
+  g.add(car);
+
+  box(car,0,.65,0,2.1,.75,3.8,material(i%2?"#c74646":"#426c9b"));
+  box(car,0,1.12,-.15,1.7,.45,1.8,glass);
+
+  for(let a of [-1,1]){
+   for(let b of [-1,1]){
+    const wheel=new THREE.Mesh(
+     new THREE.CylinderGeometry(.34,.34,.18,16),
+     dark
+    );
+    wheel.rotation.z=Math.PI/2;
+    wheel.position.set(a*1.05,.38,b*1.25);
+    car.add(wheel);
+   }
+  }
+ }
+
+ label(g,"CAR PARKING",0,2,-8);
+ label(g,"RECEPTION",0,2,7);
+
+ // Reception counter
+ box(g,0,1,7,4,1.2,1.2,wood);
+ box(g,0,1.65,7,3.5,.1,1,white);
+
+ // Security room
+ box(g,-10,1.5,7,3,3,3,material("#d2dce5"));
+ label(g,"SECURITY", -10,3.3,7);
+}
+
+// EXTERIOR BALCONIES AND FACADE
+
+function createExterior(){
+
+ const L=data.L;
+ const B=data.B;
+ const H=data.H;
+ const total=data.F*H;
+
+ for(let f=1;f<data.F;f++){
+  const y=f*H;
+
+  // Balcony slabs
+  for(let x of [-L*.3,L*.3]){
+   box(building,x,y+.4,-B/2-1.0,L*.28,.15,1.8,concrete);
+
+   // Balcony railings
+   box(building,x,y+1.1,-B/2-1.8,L*.28,.08,.08,dark);
+   box(building,x-L*.14,y+.8,-B/2-1.8,.08,.6,.08,dark);
+   box(building,x+L*.14,y+.8,-B/2-1.8,.08,.6,.08,dark);
+  }
+ }
+
+ // Roof
+ box(building,0,total,0,L+.5,.3,B+.5,material("#647587"));
+
+ // Roof parapet
+ box(building,0,total+.55,-B/2,L+.4,1,.15,concrete);
+ box(building,0,total+.55,B/2,L+.4,1,.15,concrete);
+ box(building,-L/2,total+.55,0,.15,1,B,concrete);
+ box(building,L/2,total+.55,0,.15,1,B,concrete);
+
+ // Water tanks
+ for(let x of [-7,7]){
+  box(building,x,total+1.8,0,2.5,2.3,2.5,material("#526e83"));
+ }
+}
+
+// BUILD
+
+function buildApartment(){
+
+ data.L=Number(document.getElementById("length").value);
+ data.B=Number(document.getElementById("breadth").value);
+ data.H=Number(document.getElementById("height").value);
+ data.W=Number(document.getElementById("wall").value);
+ data.F=5;
+
+ if(!Number.isFinite(data.L)||!Number.isFinite(data.B)||
+ !Number.isFinite(data.H)||!Number.isFinite(data.W)||
+ data.L<15||data.L>60||data.B<12||data.B>40||
+ data.H<2.5||data.H>4||data.W<.1||data.W>.5){
+  alert("Please enter valid building measurements.");
+  return;
+ }
+
+ scene.remove(building);
+ building=new THREE.Group();
+ scene.add(building);
+ frontWalls=[];
+ doorObjects=[];
+
+ createParking();
+
+ for(let i=1;i<data.F;i++){
+  createFloor(i);
+ }
+
+ // Ground floor has parking instead of flats
+ createExterior();
+
+ // Jacobian calculation
+ const totalH=data.F*data.H;
+ const determinant=data.L*data.B*totalH;
+
+ document.getElementById("matrix").textContent=
+ `[ ${data.L}   0   0 ]\n`+
+ `[ 0   ${totalH}   0 ]\n`+
+ `[ 0   0   ${data.B} ]\n\n`+
+ `|J| = ${determinant.toFixed(2)} m³`;
+
+ document.getElementById("totalHeight").textContent=totalH.toFixed(1)+" m";
+ document.getElementById("area").textContent=(data.L*data.B).toFixed(1)+" m²";
+ document.getElementById("volume").textContent=determinant.toFixed(1)+" m³";
+
+ document.getElementById("status").textContent=
+ "5-floor apartment generated. Use Exterior, Cutaway, Floor and Walk modes.";
+
+ exteriorView();
+}
+
+// VIEWS
+
+function exteriorView(){
+ walking=false;
+ pointer.unlock();
+ orbit.enabled=true;
+
+ frontWalls.forEach(w=>w.visible=true);
+
+ camera.position.set(data.L*1.6,data.F*data.H*1.05,data.B*1.8);
+ orbit.target.set(0,data.F*data.H/2,0);
+ orbit.update();
+
+ document.getElementById("status").textContent=
+ "Exterior View: Rotate, zoom and inspect the full apartment.";
+}
+
+function cutawayView(){
+ walking=false;
+ pointer.unlock();
+ orbit.enabled=true;
+
+ // Hide front wall and reveal inside
+ frontWalls.forEach(w=>w.visible=false);
+
+ camera.position.set(data.L*.85,data.F*data.H*.95,-data.B*1.7);
+ orbit.target.set(0,data.F*data.H/2,0);
+ orbit.update();
+
+ document.getElementById("status").textContent=
+ "Cutaway View: See the interior arrangement of all floors.";
+}
+
+function selectedFloorView(){
+ walking=false;
+ pointer.unlock();
+ orbit.enabled=true;
+
+ const f=Number(document.getElementById("floorSelect").value);
+
+ // Show the selected floor area from an elevated angle
+ frontWalls.forEach(w=>w.visible=false);
+
+ camera.position.set(data.L*.8,f*data.H+data.H*2.5,-data.B*1.4);
+ orbit.target.set(0,f*data.H+data.H*.4,0);
+ orbit.update();
+
+ document.getElementById("status").textContent=
+ "Viewing Floor "+(f+1)+". Use mouse to rotate and zoom.";
+}
+
+// WALKTHROUGH
+
+function startWalk(){
+ walking=true;
+ orbit.enabled=false;
+
+ const f=Number(document.getElementById("floorSelect").value);
+ frontWalls.forEach(w=>w.visible=false);
+
+ camera.position.set(-data.L*.32,f*data.H+1.7,0);
+ camera.lookAt(-data.L*.32,f*data.H+1.7,-5);
+
+ pointer.lock();
+
+ document.getElementById("status").textContent=
+ "Walking mode: Click inside the 3D area if required. Use W A S D and mouse. Press ESC to exit.";
+}
+
+pointer.addEventListener("unlock",()=>{
+ walking=false;
+ orbit.enabled=true;
+});
+
+document.addEventListener("keydown",e=>{
+ keys[e.code]=true;
+});
+
+document.addEventListener("keyup",e=>{
+ keys[e.code]=false;
+});
+
+function updateWalk(){
+ if(!pointer.isLocked)return;
+
+ const speed=.11;
+
+ if(keys["KeyW"])pointer.moveForward(speed);
+ if(keys["KeyS"])pointer.moveForward(-speed);
+ if(keys["KeyA"])pointer.moveRight(-speed);
+ if(keys["KeyD"])pointer.moveRight(speed);
+
+ // Keep the camera within the selected floor boundary
+ const f=Number(document.getElementById("floorSelect").value);
+ const y=f*data.H+1.7;
+
+ camera.position.x=THREE.MathUtils.clamp(
+  camera.position.x,-data.L/2+1,data.L/2-1
+ );
+ camera.position.z=THREE.MathUtils.clamp(
+  camera.position.z,-data.B/2+1,data.B/2-1
+ );
+ camera.position.y=y;
+}
+
+// BUTTONS
+
+document.getElementById("build").onclick=buildApartment;
+document.getElementById("exterior").onclick=exteriorView;
+document.getElementById("cutaway").onclick=cutawayView;
+document.getElementById("floorView").onclick=selectedFloorView;
+document.getElementById("walk").onclick=startWalk;
+document.getElementById("stopWalk").onclick=()=>{
+ pointer.unlock();
+ exteriorView();
+};
+
+// RESIZE
+
+window.addEventListener("resize",()=>{
+ const w=container.clientWidth;
+ const h=container.clientHeight;
+ camera.aspect=w/h;
+ camera.updateProjectionMatrix();
+ renderer.setSize(w,h);
+});
+
+// ANIMATION
+
+function animate(){
+ requestAnimationFrame(animate);
+ updateWalk();
+ if(!walking)orbit.update();
+ renderer.render(scene,camera);
+}
+
+buildApartment();
+animate();
+
+</script>
+</body>
+</html>
