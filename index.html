@@ -3,735 +3,253 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>5 Floor Apartment 3D Simulator</title>
-
-<script type="importmap">
-{
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
-  }
-}
-</script>
-
+<title>Jacobian City | 5-Floor Apartment Simulator</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#101827;color:white;font-family:Arial}
-header{padding:17px;background:#18263c}
-header h1{color:#5ddcff;margin:0;font-size:23px}
-header p{color:#c1cede;font-size:13px}
-.app{display:grid;grid-template-columns:285px 1fr;gap:14px;padding:14px}
-.panel,.viewer,.card{
- background:#1b2a40;border:1px solid #354760;
- border-radius:12px;padding:15px
-}
-h2{font-size:17px;color:#5ddcff;margin:0 0 14px}
-label{display:block;font-size:13px;margin:12px 0 6px;color:#d8e5f4}
-input{
- width:100%;padding:10px;border-radius:7px;
- background:#293d56;color:white;border:1px solid #61738a
-}
-button{
- width:100%;padding:11px;border:0;border-radius:7px;
- background:#078bbd;color:white;font-weight:bold;
- cursor:pointer;margin-top:8px
-}
-button:hover{background:#0aa6d9}
-button.secondary{background:#34465e}
-#scene{width:100%;height:590px;overflow:hidden;border-radius:8px}
-#scene canvas{display:block}
-.viewerhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:12px}
-.hint{font-size:12px;color:#c3d2e2;padding-top:10px;line-height:1.7}
-.bottom{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:0 14px 18px}
-.statgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
-.stat{background:#293d56;border-radius:8px;padding:12px}
-.stat small{color:#c0cddd}
-.stat strong{display:block;color:#5ddcff;font-size:19px;margin-top:7px}
-.matrix{background:#101827;padding:14px;border-radius:8px;white-space:pre;font-family:monospace;line-height:2}
-.info{font-size:13px;color:#d0dceb;line-height:1.9}
-@media(max-width:800px){
- .app{grid-template-columns:1fr}
- .bottom{grid-template-columns:1fr}
- #scene{height:430px}
-}
+:root{--bg:#08111f;--panel:#101d30;--panel2:#172841;--line:#29415f;--cyan:#42d8f5;--gold:#ffc96b;--text:#eaf3ff;--muted:#9bb0c9}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 Inter,Segoe UI,Arial,sans-serif;overflow:hidden}
+#app{display:grid;grid-template-columns:330px 1fr;height:100vh}
+aside{background:linear-gradient(180deg,#101d30,#0b1626);border-right:1px solid var(--line);overflow:auto;padding:18px}
+.brand{font-size:19px;font-weight:800;letter-spacing:.4px}.brand span{color:var(--cyan)}.sub{color:var(--muted);font-size:12px;margin:5px 0 18px}
+.section{border:1px solid var(--line);background:rgba(23,40,65,.72);border-radius:13px;padding:13px;margin:12px 0}
+.section h3{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--cyan);margin:0 0 12px}
+label{display:block;color:#c5d5e8;font-size:12px;margin:10px 0 5px}
+input{width:100%;background:#081525;border:1px solid #355273;border-radius:8px;color:white;padding:9px 10px;font-size:14px;outline:none}
+input:focus{border-color:var(--cyan);box-shadow:0 0 0 2px #42d8f522}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{border:1px solid #3a6288;background:#173656;color:#eaf6ff;border-radius:9px;padding:10px 12px;font-weight:700;cursor:pointer;transition:.15s}
+button:hover{background:#21517b;border-color:var(--cyan)}button.primary{background:linear-gradient(90deg,#087ca8,#13a9bd);border:0;color:white;width:100%;margin-top:12px}
+button.active{background:#087c8e;border-color:#42d8f5}
+.small{font-size:11px;color:var(--muted)}
+.metric{display:flex;justify-content:space-between;border-bottom:1px solid #29415f;padding:6px 0;color:#c8d8e9;font-size:12px}
+.metric strong{color:white;font-variant-numeric:tabular-nums}
+.matrix{font-family:Consolas,monospace;font-size:12px;color:#e5f4ff;background:#071321;padding:10px;border-radius:8px;white-space:pre;overflow:auto}
+#stage{position:relative;min-width:0;background:#8eb2c5}
+#view{width:100%;height:100%;display:block}
+.topbar{position:absolute;top:14px;left:14px;right:14px;display:flex;justify-content:space-between;gap:10px;pointer-events:none}
+.pill{background:#071525d9;border:1px solid #45617d;border-radius:30px;padding:8px 13px;font-size:12px;backdrop-filter:blur(8px)}
+.toolbar{position:absolute;right:14px;top:62px;display:flex;flex-direction:column;gap:7px}
+.hint{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);background:#071525dd;border:1px solid #45617d;border-radius:10px;padding:9px 14px;color:#e8f4ff;font-size:12px;text-align:center;max-width:90%;pointer-events:none}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:#08111f;color:#dff7ff;z-index:5}
+#loading div{padding:18px 24px;border:1px solid #31506d;border-radius:14px;background:#10223a}
+@media(max-width:850px){#app{grid-template-columns:280px 1fr}aside{padding:12px}}
+@media(max-width:650px){body{overflow:auto}#app{display:flex;flex-direction:column;height:auto;min-height:100vh}aside{height:auto;max-height:48vh;border-right:0;border-bottom:1px solid var(--line)}#stage{height:65vh;min-height:480px}}
 </style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
 </head>
-
 <body>
-
-<header>
-<h1>5 FLOOR APARTMENT – 3D SIMULATOR</h1>
-<p>Modern Apartment | Interior Walkthrough | Jacobian Engineering Project</p>
-</header>
-
-<div class="app">
-
-<section class="panel">
-<h2>Building Measurements</h2>
-
-<label>Number of Floors</label>
-<input id="floors" type="number" value="5" readonly>
-
-<label>Length (metres)</label>
-<input id="length" type="number" value="30" min="15" max="60" step="1">
-
-<label>Breadth (metres)</label>
-<input id="breadth" type="number" value="20" min="12" max="40" step="1">
-
-<label>Floor Height (metres)</label>
-<input id="height" type="number" value="3" min="2.5" max="4" step=".1">
-
-<label>Wall Thickness (metres)</label>
-<input id="wall" type="number" value=".2" min=".1" max=".5" step=".05">
-
-<label>Apartment Colour</label>
-<input id="colour" type="color" value="#e5e8ed">
-
-<button id="build">BUILD APARTMENT</button>
-
-<h2 style="margin-top:22px">3D Viewing Modes</h2>
-<button id="exterior">EXTERIOR VIEW</button>
-<button id="cutaway" class="secondary">CUTAWAY VIEW</button>
-
-<label>Select Floor</label>
-<select id="floorSelect" style="width:100%;padding:10px;background:#293d56;color:white;border-radius:7px">
-<option value="0">Ground Floor</option>
-<option value="1">First Floor</option>
-<option value="2">Second Floor</option>
-<option value="3">Third Floor</option>
-<option value="4">Fourth Floor</option>
-</select>
-
-<button id="floorView" class="secondary">VIEW SELECTED FLOOR</button>
-<button id="walk">ENTER APARTMENT / WALK</button>
-<button id="stopWalk" class="secondary">STOP WALKING</button>
-
-<p class="hint">
-Walking controls:<br>
-W – Forward<br>
-S – Backward<br>
-A – Left<br>
-D – Right<br>
-Mouse – Look around<br>
-ESC – Exit walking mode
-</p>
-</section>
-
-<section class="viewer">
-<div class="viewerhead">
-<h2>Live Apartment 3D Model</h2>
-<span style="font-size:12px;color:#b9c9dc">5 Floors | 20 Flats</span>
+<div id="app">
+<aside>
+  <div class="brand">JACOBIAN <span>CITY</span></div>
+  <div class="sub">5-Floor Modern Apartment · Interactive 3D Simulator</div>
+  <div class="section">
+    <h3>Building measurements</h3>
+    <div class="grid2">
+      <div><label>Number of floors</label><input id="floors" type="number" min="1" max="12" step="1" value="5"></div>
+      <div><label>Floor height (m)</label><input id="floorH" type="number" min="2.5" max="5" step=".1" value="3.2"></div>
+      <div><label>Length (m)</label><input id="length" type="number" min="12" max="60" step=".5" value="30"></div>
+      <div><label>Width (m)</label><input id="width" type="number" min="10" max="45" step=".5" value="20"></div>
+      <div><label>Wall thickness (m)</label><input id="wall" type="number" min=".12" max=".5" step=".01" value=".20"></div>
+      <div><label>Door height (m)</label><input id="doorH" type="number" min="1.8" max="2.8" step=".05" value="2.1"></div>
+      <div><label>Window height (m)</label><input id="windowH" type="number" min=".8" max="2.5" step=".05" value="1.5"></div>
+      <div><label>Balcony depth (m)</label><input id="balcony" type="number" min=".6" max="3" step=".1" value="1.5"></div>
+    </div>
+    <button class="primary" id="rebuild">↻ UPDATE BUILDING MODEL</button>
+    <div class="small" style="margin-top:8px">Furniture, rooms, vehicles, people, trees and birds are generated automatically. Change only the measurements above.</div>
+  </div>
+  <div class="section">
+    <h3>3D viewing modes</h3>
+    <div class="grid2">
+      <button id="exterior" class="active">Exterior orbit</button>
+      <button id="walk">Interior walk</button>
+      <button id="cutaway">Cutaway view</button>
+      <button id="allFloors">All floors</button>
+    </div>
+    <label>Selected floor</label><input id="floorSelect" type="range" min="1" max="5" value="1">
+    <div class="metric"><span>Viewing floor</span><strong id="floorLabel">1</strong></div>
+    <div class="small">Exterior: drag to rotate, scroll to zoom. Interior walk: click the 3D view, then use W A S D and mouse. Press ESC to release.</div>
+  </div>
+  <div class="section">
+    <h3>Live building outputs</h3>
+    <div class="metric"><span>Total height</span><strong id="outHeight">16.00 m</strong></div>
+    <div class="metric"><span>Footprint area</span><strong id="outArea">600.00 m²</strong></div>
+    <div class="metric"><span>Approx. building volume</span><strong id="outVolume">9,600.00 m³</strong></div>
+    <div class="metric"><span>Floor count</span><strong id="outFloors">5</strong></div>
+  </div>
+  <div class="section">
+    <h3>Jacobian matrix</h3>
+    <div class="small">Outputs: [L×W, N×H, L×W×N×H] · Inputs: [L, W, H]</div>
+    <div class="matrix" id="matrix">[ 20  30   0 ]</div>
+    <div class="metric"><span>Determinant</span><strong id="det">0</strong></div>
+    <div class="small">The matrix contains partial derivatives of the three geometric outputs with respect to length, width and floor height. Floor count N is held constant during this calculation.</div>
+  </div>
+  <div class="section">
+    <h3>Environment</h3>
+    <div class="metric"><span>Neighbourhood</span><strong>Residential city</strong></div>
+    <div class="metric"><span>Scene objects</span><strong>Houses · Cars · Trees</strong></div>
+    <div class="metric"><span>Animation</span><strong>People · Birds</strong></div>
+    <button id="dayNight" style="width:100%;margin-top:10px">☾ Toggle day / night</button>
+  </div>
+  <div class="small">Educational visualization only. Dimensions and Jacobian are illustrative; this is not a structural design or construction approval tool.</div>
+</aside>
+<main id="stage">
+  <div id="loading"><div>Building your 3D apartment and city…</div></div>
+  <canvas id="view"></canvas>
+  <div class="topbar"><div class="pill">🏢 MODERN RESIDENCE · 3D SIMULATION</div><div class="pill" id="modeText">EXTERIOR VIEW</div></div>
+  <div class="toolbar"><button id="resetCam">⌖ Reset camera</button><button id="roofBtn">Roof on / off</button></div>
+  <div class="hint" id="hint">Drag to orbit · Scroll to zoom · Select Interior walk to explore rooms</div>
+</main>
 </div>
-<div id="scene"></div>
-<div class="hint" id="status">Apartment is ready to build.</div>
-</section>
-
-</div>
-
-<div class="bottom">
-
-<section class="card">
-<h2>Jacobian Matrix</h2>
-<div class="matrix" id="matrix">Loading...</div>
-<div class="statgrid">
-<div class="stat"><small>Total Flats</small><strong>20</strong></div>
-<div class="stat"><small>Total Height</small><strong id="totalHeight">15 m</strong></div>
-<div class="stat"><small>Floor Area</small><strong id="area">600 m²</strong></div>
-<div class="stat"><small>Bounding Volume</small><strong id="volume">9000 m³</strong></div>
-</div>
-</section>
-
-<section class="card">
-<h2>Apartment Information</h2>
-<div class="info" id="details">
-5 floors<br>
-4 flats per residential floor<br>
-Total: 20 flats<br>
-Ground floor: Parking and reception<br>
-Lift and staircase<br>
-Terrace and water tank<br>
-Each flat: Living room, kitchen, bedrooms and bathroom
-</div>
-</section>
-
-</div>
-
 <script type="module">
-import * as THREE from "three";
-import {OrbitControls} from "three/addons/controls/OrbitControls.js";
-import {PointerLockControls} from "three/addons/controls/PointerLockControls.js";
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
 
-// SCENE SETUP
-
-const container=document.getElementById("scene");
-
-const scene=new THREE.Scene();
-scene.background=new THREE.Color("#b8d4e8");
-
-const camera=new THREE.PerspectiveCamera(
-60,container.clientWidth/container.clientHeight,.1,500
-);
-
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.setSize(container.clientWidth,container.clientHeight);
-renderer.shadowMap.enabled=true;
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-container.appendChild(renderer.domElement);
-
-scene.add(new THREE.HemisphereLight(0xffffff,0x667788,2));
-
-const sun=new THREE.DirectionalLight(0xffffff,2.3);
-sun.position.set(-20,30,20);
-sun.castShadow=true;
-scene.add(sun);
-
-const ground=new THREE.Mesh(
- new THREE.PlaneGeometry(150,150),
- new THREE.MeshStandardMaterial({color:"#829e78"})
-);
-ground.rotation.x=-Math.PI/2;
-ground.position.y=-.2;
-ground.receiveShadow=true;
-scene.add(ground);
-
-const grid=new THREE.GridHelper(100,50,0x687f91,0xb3c3cf);
-grid.position.y=-.18;
-scene.add(grid);
-
-const orbit=new OrbitControls(camera,renderer.domElement);
-orbit.enableDamping=true;
-orbit.target.set(0,7,0);
-
-const pointer=new PointerLockControls(camera,renderer.domElement);
-
-let building=new THREE.Group();
-scene.add(building);
-
-let frontWalls=[];
-let doorObjects=[];
-let walking=false;
-let keys={};
-
-let data={L:30,B:20,H:3,F:5,W:.2};
-
-// MATERIALS
-
-function material(color,extra={}){
- return new THREE.MeshStandardMaterial({
-  color,roughness:.75,...extra
- });
+const canvas=document.querySelector('#view'), stage=document.querySelector('#stage');
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x9fc6d8); scene.fog=new THREE.Fog(0x9fc6d8,85,230);
+const camera=new THREE.PerspectiveCamera(52,1,.1,500); camera.position.set(43,29,48);
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true}); renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap; renderer.outputColorSpace=THREE.SRGBColorSpace; renderer.toneMapping=THREE.ACESFilmicToneMapping; renderer.toneMappingExposure=1.15;
+const orbit=new OrbitControls(camera,renderer.domElement); orbit.enableDamping=true; orbit.target.set(0,7,0); orbit.maxPolarAngle=Math.PI*.49;
+const walker=new PointerLockControls(camera,renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff4ff,0x65704b,2.0));
+const sun=new THREE.DirectionalLight(0xfff0d4,3.0); sun.position.set(-35,55,30); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;scene.add(sun);
+const ambient=new THREE.AmbientLight(0xffffff,.35);scene.add(ambient);
+const mats={};
+function mat(name,color,rough=.75,metal=0){return mats[name]|| (mats[name]=new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal}));}
+const wallMat=mat('wall',0xe8e4dc), floorMat=mat('floor',0xb7a18a), concrete=mat('concrete',0x9da8b1), glass=new THREE.MeshPhysicalMaterial({color:0x82d9ed,metalness:.1,roughness:.08,transparent:true,opacity:.34,transmission:.25}), darkGlass=new THREE.MeshPhysicalMaterial({color:0x234b65,roughness:.12,metalness:.25,transparent:true,opacity:.72}), wood=mat('wood',0x805334), white=mat('white',0xf2eee7), black=mat('black',0x222a31,.35), green=mat('green',0x356c42), leaf=mat('leaf',0x4c8a48), road=mat('road',0x333d48), metal=mat('metal',0x687985,.3,.65);
+let building=new THREE.Group(), city=new THREE.Group(), animated=[];
+scene.add(city);scene.add(building);
+let params={floors:5,length:30,width:20,floorH:3.2,wall:.2,doorH:2.1,windowH:1.5,balcony:1.5};
+let selectedFloor=1,cutaway=false,roofVisible=true,night=false,walkMode=false,keys={};
+const boxGeo=new THREE.BoxGeometry(1,1,1);
+function box(parent,x,y,z,sx,sy,sz,material,cast=true){const m=new THREE.Mesh(boxGeo,material);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=cast;m.receiveShadow=true;parent.add(m);return m;}
+function cylinder(parent,x,y,z,r1,r2,h,material,segments=12){const m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,segments),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
+function sphere(parent,x,y,z,r,material){const m=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),material);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;}
+function clearGroup(g){while(g.children.length){const o=g.children.pop();if(o.geometry)o.geometry.dispose();if(o.material&&o.material.dispose&&o.material!==glass&&o.material!==darkGlass)o.material.dispose();}}
+function addWindow(parent,x,y,z,w,h,depth,front=true){box(parent,x,y,z,w,h,.09,glass,false);const frame=mat('frame',0x394b59,.35,.4);box(parent,x-w/2,y,z,.07,h+.12,.13,frame);box(parent,x+w/2,y,z,.07,h+.12,.13,frame);box(parent,x,y-h/2,z,.07,w,.13,frame);box(parent,x,y+h/2,z,.07,w,.13,frame);box(parent,x,y,z,.035,.06,.12,frame);}
+function addDoor(parent,x,y,z,w,h){const door=box(parent,x,y,z,w,h,.10,wood);box(parent,x+w*.32,y,z+.07,.045,.045,.04,mat('handle',0xd6b56d,.3,.7));return door;}
+function sofa(parent,x,y,z){box(parent,x,y+.42,z,2.5,.55,.85,mat('sofa',0x9babb8));box(parent,x,y+.82,z-.34,2.5,.65,.18,mat('sofaback',0x71899b));for(let i=-1;i<=1;i++)box(parent,x+i*.78,y+.48,z-.05,.68,.48,.72,mat('cushion',0xc3cbd0));}
+function bed(parent,x,y,z){box(parent,x,y+.28,z,2.2,.42,2.5,wood);box(parent,x,y+.52,z,2.08,.18,2.35,white);box(parent,x-.62,y+.68,z-.82,.72,.18,.48,white);box(parent,x+.62,y+.68,z-.82,.72,.18,.48,white);box(parent,x,y+.78,z+1.05,2.18,.85,.12,wood);}
+function table(parent,x,y,z,w=1.6,d=.9){box(parent,x,y+.72,z,w,.12,d,wood);for(const dx of [-w*.42,w*.42])for(const dz of [-d*.38,d*.38])box(parent,x+dx,y+.35,z+dz,.09,.7,.09,wood);}
+function chair(parent,x,y,z){box(parent,x,y+.48,z,.55,.12,.55,wood);box(parent,x,y+.9,z-.23,.55,.8,.1,wood);for(const dx of [-.22,.22])for(const dz of [-.22,.22])box(parent,x+dx,y+.23,z+dz,.07,.46,.07,wood);}
+function buildRoomFurniture(parent,baseY,L,W){const x0=-L/2,z0=-W/2;
+  // living room at front-left
+  sofa(parent,x0+L*.25,baseY,z0+W*.22);box(parent,x0+L*.25,baseY+.28,z0+W*.42,1.5,.12,.65,wood);
+  box(parent,x0+L*.25,baseY+1.0,z0+.15,.16,1.0,.1,black);box(parent,x0+L*.25,baseY+1.0,z0+.08,1.8,1.0,.08,black);
+  // dining room front-right
+  table(parent,x0+L*.72,baseY,z0+W*.25,2.5,1.25);for(let i=0;i<3;i++){chair(parent,x0+L*.72-0.85+i*.85,baseY,z0+W*.13);chair(parent,x0+L*.72-0.85+i*.85,baseY,z0+W*.37);}
+  // bedrooms back
+  bed(parent,x0+L*.25,baseY,z0+W*.76);box(parent,x0+L*.42,baseY+.95,z0+W*.91,1.2,1.9,.5,wood);
+  bed(parent,x0+L*.73,baseY,z0+W*.76);box(parent,x0+L*.88,baseY+.95,z0+W*.92,1.0,1.9,.5,wood);
+  // kitchen counter along right side
+  for(let i=0;i<4;i++)box(parent,x0+L*.91,baseY+.5,z0+W*(.12+i*.12),.85,.9,1.0,white);
+  box(parent,x0+L*.91,baseY+1.0,z0+W*.31,.9,.08,4.8,mat('counter',0x626e78,.25));
+  box(parent,x0+L*.91,baseY+.75,z0+W*.32,.65,.08,.65,black);cylinder(parent,x0+L*.91,baseY+1.08,z0+W*.18,.25,.25,.08,metal);
+  // bathroom fixture near back-middle
+  box(parent,x0+L*.53,baseY+.08,z0+W*.91,2.3,.16,2.0,mat('tile',0xc7d6dc));
+  box(parent,x0+L*.51,baseY+.32,z0+W*.89,.65,.5,.75,white);cylinder(parent,x0+L*.56,baseY+.7,z0+W*.88,.23,.23,.1,white);
+  box(parent,x0+L*.48,baseY+1.1,z0+W*.97,1.1,1.6,.06,glass,false);
+  // indoor plants
+  cylinder(parent,x0+L*.08,baseY+.25,z0+W*.55,.25,.2,.5,mat('pot',0x9b5938));for(let i=0;i<5;i++)sphere(parent,x0+L*.08+Math.sin(i*1.3)*.22,baseY+.75+Math.cos(i)*.13,z0+W*.55+Math.cos(i*1.3)*.2,.22,leaf);
 }
-
-const concrete=material("#aeb9c4");
-const wood=material("#80583b");
-const white=material("#f1eee6");
-const glass=material("#69c8eb",{transparent:true,opacity:.5});
-const dark=material("#273443");
-const sofaMaterial=material("#536e89");
-const bedMaterial=material("#d9d1c4");
-
-// BOX
-
-function box(parent,x,y,z,w,h,d,mat,front=false){
- const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
- m.position.set(x,y,z);
- m.castShadow=true;
- m.receiveShadow=true;
- parent.add(m);
- if(front) frontWalls.push(m);
- return m;
-}
-
-// SIMPLE FURNITURE
-
-function sofa(g,x,y,z,s){
- box(g,x,y+s*.35,z,s*1.8,s*.55,s*.7,sofaMaterial);
- box(g,x,y+s*.68,z-s*.28,s*1.8,s*.55,.13,sofaMaterial);
- box(g,x-s*.85,y+s*.5,z,.13,s*.7,s*.7,sofaMaterial);
- box(g,x+s*.85,y+s*.5,z,.13,s*.7,s*.7,sofaMaterial);
-}
-
-function bed(g,x,y,z,s){
- box(g,x,y+s*.2,z,s*1.5,s*.3,s*1.9,wood);
- box(g,x,y+s*.4,z,s*1.45,.13,s*1.8,bedMaterial);
- box(g,x,y+s*.5,z-s*.55,s*.65,.14,s*.35,white);
- box(g,x,y+s*.7,z+s*.9,s*1.5,s*.7,.12,wood);
-}
-
-function table(g,x,y,z,s){
- box(g,x,y+s*.75,z,s*1.4,.13,s,wood);
- for(let a of [-1,1]){
-  for(let b of [-1,1]){
-   box(g,x+a*s*.55,y+s*.37,z+b*s*.35,.1,s*.75,.1,wood);
+function buildApartment(){clearGroup(building);const {floors:N,length:L,width:W,floorH:H,wall:t,doorH:dh,windowH:wh,balcony:b}=params;const hx=L/2,hz=W/2;
+  // foundation / podium
+  box(building,0,-.45,0,L+1,.9,W+1,concrete);
+  for(let f=0;f<N;f++){const y=f*H,mid=y+H/2;
+    box(building,0,y,0,L,.18,W,concrete);
+    // perimeter walls with large window openings represented by wall piers and lintels
+    const sideZ=hz-t/2;
+    for(const z of [-sideZ,sideZ]){for(let i=0;i<5;i++){const x=-hx+L*(i+.5)/5;box(building,x,mid,z,L/5-.16,H,t,wallMat);}
+      for(let i=0;i<4;i++){const x=-hx+L*(i+.5)/4;addWindow(building,x,y+H*.58,z+(z<0?-.07:.07),L/5.5,Math.min(wh,H*.48),t);}
+    }
+    for(const x of [-hx+t/2,hx-t/2]){for(let i=0;i<4;i++){const z=-hz+W*(i+.5)/4;box(building,x,mid,z,t,W/4-.14,H,wallMat);addWindow(building,x+(x<0?-.07:.07),y+H*.58,z,W/5,Math.min(wh,H*.48),t);}}
+    // interior partitions, room divisions, doors/openings
+    box(building,-L*.08,mid,0,t,H,W*.72,wallMat);
+    box(building,L*.35,mid,W*.22,t,H,W*.48,wallMat);
+    box(building,L*.52,mid,W*.58,L*.28,H,t,wallMat);
+    // door openings as dark door panels on room dividers
+    addDoor(building,-L*.08,y+dh/2,-W*.10,.9,dh);
+    addDoor(building,L*.35,y+dh/2,W*.43,.85,dh);
+    // balcony slab and glass railing on front
+    box(building,0,y+.05,-hz-b/2,L*.62,.18,b,concrete);
+    box(building,0,y+.55,-hz-b+.05,L*.62,.9,.07,darkGlass,false);
+    for(let x=-L*.31;x<=L*.31;x+=L*.155)box(building,x,y+.55,-hz-b+.05,.06,.95,.09,metal);
+    // floor label strip
+    box(building,0,y+.18,hz+.13,L*.55,.22,.16,mat('band',0x344c5d));
+    // furniture on each floor
+    buildRoomFurniture(building,y+.12,L*.82,W*.82);
+    // columns
+    for(const x of [-hx+.35,hx-.35])for(const z of [-hz+.35,hz-.35])box(building,x,mid,z,.38,H,.38,concrete);
   }
- }
+  // roof and parapet
+  box(building,0,N*H+.12,0,L+.3,.25,W+.3,concrete);
+  for(const [x,z,sx,sz] of [[0,-hz,L,.18],[0,hz,L,.18],[-hx,0,.18,W],[hx,0,.18,W]])box(building,x,N*H+.75,z,sx,.95,sz,wallMat);
+  // rooftop equipment
+  for(let i=0;i<3;i++){box(building,-L*.28+i*L*.28,N*H+.55,-W*.18,1.6,.7,1.2,metal);cylinder(building,-L*.28+i*L*.28,N*H+1.2,-W*.18,.5,.5,.2,metal);}
+  // entrance canopy and columns
+  box(building,0,.12,-hz-2.1,5,.22,2.8,wood);for(const x of [-2,2])box(building,x,1.6,-hz-2.8,.25,3.2,.25,concrete);
+  // steps
+  for(let i=0;i<4;i++)box(building,0,-.25+i*.12,-hz-3.0-i*.45,5,.18,.5,concrete);
+  // building entry door
+  box(building,0,1.15,-hz-.04,2.1,2.3,.12,darkGlass);
+  // visibility defaults
+  setFloorVisibility();
 }
-
-function chair(g,x,y,z,s){
- box(g,x,y+s*.4,z,s*.5,.12,s*.5,wood);
- box(g,x,y+s*.8,z+s*.2,s*.5,s*.7,.1,wood);
+function addTree(parent,x,z,s=1){const g=new THREE.Group();g.position.set(x,0,z);parent.add(g);cylinder(g,0,1.1,0,.22*s,.3*s,2.2*s,wood);for(let i=0;i<5;i++)sphere(g,(Math.sin(i*2.4))*.65*s,2.5*s+(i%2)*.35*s,(Math.cos(i*2.4))*.65*s,.8*s,leaf); }
+function addCar(parent,x,z,color){const g=new THREE.Group();g.position.set(x,0,z);parent.add(g);box(g,0,.55,0,4.1,.75,1.9,mat('car'+color,color));box(g,0,1.08,-.05,2.35,.75,1.55,darkGlass);for(const xx of [-1.35,1.35])for(const zz of [-.9,.9])cylinder(g,xx,.35,zz,.38,.38,.22,black,16).rotation.z=Math.PI/2;return g;}
+function addPerson(parent,x,z){const g=new THREE.Group();g.position.set(x,0,z);parent.add(g);cylinder(g,0,.75,0,.19,.24,.85,mat('shirt',0x3475a6));sphere(g,0,1.35,0,.23,mat('skin',0xc98f69));for(const dx of [-.12,.12])box(g,dx,.25,0,.12,.5,.12,black);animated.push({type:'person',obj:g,phase:Math.random()*6});}
+function buildCity(){clearGroup(city);const ground=box(city,0,-.8,0,240,.5,240,mat('grass',0x78945d));ground.receiveShadow=true;
+  // road ring and sidewalks
+  box(city,0,-.48,32,220,.12,12,road);box(city,0,-.48,-32,220,.12,12,road);box(city,32,-.48,0,12,.12,220,road);box(city,-32,-.48,0,12,.12,220,road);
+  for(let i=-100;i<=100;i+=8){box(city,i,-.405,32,.18,.02,5,mat('mark',0xe9e3bd),false);box(city,i,-.405,-32,.18,.02,5,mat('mark',0xe9e3bd),false);}
+  // sidewalks / streetlights
+  for(let i=-90;i<=90;i+=18){cylinder(city,i,2.1,24,.09,.09,4.2,metal);box(city,i,4.2,24,.7,.12,.25,mat('lamp',0xffe6a2));cylinder(city,i,2.1,-24,.09,.09,4.2,metal);box(city,i,4.2,-24,.7,.12,.25,mat('lamp',0xffe6a2));}
+  // city blocks: houses and mid-rise blocks
+  for(let i=0;i<16;i++){const x=-85+(i%8)*24,z=i<8?48:-48;const h=5+(i%4)*2;const w=13,d=12;box(city,x,h/2-.5,z,w,h,d,mat('house'+i,[0xd7c7ad,0xc5d3d8,0xd8d1c2,0xb7c7b9][i%4]));box(city,x,h+.05,z,w+.3,.25,d+.3,mat('roof'+i,0x596a78));for(let yy=1.5;yy<h-1;yy+=2.2)for(let xx=-4;xx<=4;xx+=4){box(city,x+xx,yy,z-d/2-.06,1.4,1.1,.08,glass,false);}}
+  // trees around block
+  for(let i=0;i<30;i++){const x=-95+(i*17)%190,z=(i%2?20:-20)+(Math.floor(i/2)%3)*5;addTree(city,x,z,.7+(i%4)*.12);}
+  // parked and moving vehicles
+  addCar(city,-17,28,0x9e2631);addCar(city,17,36,0x246b9a);const moving=addCar(city,-65,32,0xe0b64b);animated.push({type:'car',obj:moving,phase:0});
+  for(let i=0;i<10;i++)addPerson(city,-25+i*5,25+(i%2)*2);
+  // birds
+  for(let i=0;i<7;i++){const bird=new THREE.Group();bird.position.set(-28+i*8,13+(i%3)*3,-25-i*2);city.add(bird);const body=sphere(bird,0,0,0,.18,mat('bird',0x283746));const wingL=box(bird,-.22,.08,0,.42,.06,.15,mat('wing',0x344c5d));const wingR=box(bird,.22,.08,0,.42,.06,.15,mat('wing',0x344c5d));animated.push({type:'bird',obj:bird,phase:i,wingL,wingR});}
 }
-
-function kitchen(g,x,y,z,s){
- box(g,x,y+s*.45,z,s*1.8,s*.85,s*.55,white);
- box(g,x,y+s*.9,z,s*1.85,.12,s*.6,dark);
- box(g,x+s*.4,y+s*.92,z,s*.4,.04,s*.35,glass);
- box(g,x+s*1.15,y+s*.85,z,s*.55,s*1.7,s*.55,white);
+function setFloorVisibility(){const N=params.floors;building.children.forEach(o=>{if(o.userData.floor!==undefined)o.visible=cutaway?true:(selectedFloor===0?true:o.userData.floor===selectedFloor-1);});}
+function tagFloors(){let idx=0;building.children.forEach(o=>{ // infer floor by y for floor-select visibility; keep roof and foundation
+  if(o.position.y>.2&&o.position.y<params.floors*params.floorH){o.userData.floor=Math.min(params.floors-1,Math.max(0,Math.floor(o.position.y/params.floorH)));}
+});}
+function updateModel(){params.floors=clamp(+document.querySelector('#floors').value,1,12);params.length=clamp(+document.querySelector('#length').value,12,60);params.width=clamp(+document.querySelector('#width').value,10,45);params.floorH=clamp(+document.querySelector('#floorH').value,2.5,5);params.wall=clamp(+document.querySelector('#wall').value,.12,.5);params.doorH=clamp(+document.querySelector('#doorH').value,1.8,2.8);params.windowH=clamp(+document.querySelector('#windowH').value,.8,2.5);params.balcony=clamp(+document.querySelector('#balcony').value,.6,3);
+  document.querySelector('#floors').value=params.floors;selectedFloor=Math.min(selectedFloor,params.floors);document.querySelector('#floorSelect').max=params.floors;document.querySelector('#floorSelect').value=selectedFloor;
+  buildApartment();tagFloors();setFloorVisibility();updateMath();camera.position.set(params.length*1.45,params.floors*params.floorH*.95+12,params.width*2.1);orbit.target.set(0,params.floors*params.floorH*.45,0);orbit.update();document.querySelector('#loading').style.display='none';
 }
-
-function bathroom(g,x,y,z,s){
- box(g,x,y+s*.3,z,s*.55,s*.6,s*.6,white);
- box(g,x,y+s*.65,z,s*.6,.1,s*.6,white);
- box(g,x,y+s*.95,z+s*.2,s*.5,s*.65,.25,white);
- box(g,x+s*.6,y+s*.55,z,s*.6,.1,s*.5,white);
+function clamp(v,a,b){return Math.max(a,Math.min(b,Number.isFinite(v)?v:a));}
+function updateMath(){const {length:L,width:W,floorH:H,floors:N}=params;const total=N*H,area=L*W,vol=area*total;
+ document.querySelector('#outHeight').textContent=total.toFixed(2)+' m';document.querySelector('#outArea').textContent=area.toFixed(2)+' m²';document.querySelector('#outVolume').textContent=vol.toLocaleString(undefined,{maximumFractionDigits:2})+' m³';document.querySelector('#outFloors').textContent=N;
+ // J = d(A,T,V)/d(L,W,H)
+ const a=[[W,L,0],[0,0,N],[N*W*H,N*L*H,N*L*W]];
+ const fmt=v=>String(Math.abs(v)<1e-9?0:v.toFixed(2)).padStart(9);
+ document.querySelector('#matrix').textContent=a.map(r=>'[ '+r.map(fmt).join(' ')+' ]').join('\n');
+ const det= a[0][0]*(a[1][1]*a[2][2]-a[1][2]*a[2][1])-a[0][1]*(a[1][0]*a[2][2]-a[1][2]*a[2][0])+a[0][2]*(a[1][0]*a[2][1]-a[1][1]*a[2][0]);
+ document.querySelector('#det').textContent=det.toLocaleString(undefined,{maximumFractionDigits:2});
 }
-
-function wardrobe(g,x,y,z,s){
- box(g,x,y+s*.85,z,s*.8,s*1.7,s*.5,wood);
- box(g,x,y+s*.85,z-s*.26,.04,s*1.5,.03,white);
-}
-
-function tv(g,x,y,z,s){
- box(g,x,y+s*.4,z,s*1.6,s*.7,s*.35,wood);
- box(g,x,y+s*1.1,z,s*1.4,s*.8,.08,dark);
-}
-
-// DOORS
-
-function makeDoor(g,x,y,z,rotation,w,h){
- const pivot=new THREE.Group();
- pivot.position.set(x,y,z);
- pivot.rotation.y=rotation;
- g.add(pivot);
-
- const panel=box(pivot,w/2,h/2,0,w,h,.1,wood);
- doorObjects.push({pivot,open:false,panel});
-}
-
-// WINDOWS
-
-function makeWindow(g,x,y,z,w,h){
- box(g,x,y,z,w,h,.08,glass);
- box(g,x,y+h/2,z,w+.12,.08,.1,white);
- box(g,x,y-h/2,z,w+.12,.08,.1,white);
- box(g,x-w/2,y,z,.08,h,.1,white);
- box(g,x+w/2,y,z,.08,h,.1,white);
-}
-
-// ROOM LABEL
-
-function label(g,name,x,y,z){
- const c=document.createElement("canvas");
- c.width=512;c.height=128;
- const ctx=c.getContext("2d");
- ctx.fillStyle="rgba(20,30,45,.8)";
- ctx.fillRect(0,0,512,128);
- ctx.fillStyle="white";
- ctx.font="bold 40px Arial";
- ctx.textAlign="center";
- ctx.fillText(name,256,82);
-
- const tex=new THREE.CanvasTexture(c);
- const sprite=new THREE.Sprite(new THREE.SpriteMaterial({
-  map:tex,transparent:true
- }));
- sprite.position.set(x,y,z);
- sprite.scale.set(3,.7,1);
- g.add(sprite);
-}
-
-// FLAT DESIGN
-
-function createFlat(g,cx,cz,y,s,flatNo){
-
- // Living area
- sofa(g,cx-s*.65,y,cz-s*.55,s*.65);
- table(g,cx-s*.65,y,cz-s*1.1,s*.35);
- tv(g,cx-s*.65,y,cz-s*1.45,s*.4);
-
- // Kitchen
- kitchen(g,cx+s*.55,y,cz-s*.9,s*.4);
-
- // Bedroom
- bed(g,cx-s*.55,y,cz+s*.8,s*.48);
- wardrobe(g,cx+s*.45,y,cz+s*1.2,s*.4);
-
- // Dining
- table(g,cx+s*.5,y,cz+s*.0,s*.4);
- chair(g,cx+s*.5,y,cz-s*.4,s*.3);
- chair(g,cx+s*.5,y,cz+s*.4,s*.3);
-
- // Bathroom
- bathroom(g,cx+s*.65,y,cz+s*1.4,s*.35);
-
- label(g,"FLAT "+flatNo,cx,y+2.65,cz);
-}
-
-// FLOOR CONSTRUCTION
-
-function createFloor(level){
-
- const L=data.L;
- const B=data.B;
- const H=data.H;
- const W=data.W;
- const y=level*H;
- const group=new THREE.Group();
- building.add(group);
-
- // Floor slab
- box(group,0,y,0,L,.18,B,concrete);
-
- // Outer walls
- const wallMat=material(document.getElementById("colour").value);
-
- box(group,0,y+H/2,-B/2,L,H,W,wallMat,true);
- box(group,0,y+H/2,B/2,L,H,W,wallMat);
- box(group,-L/2,y+H/2,0,W,H,B,wallMat);
- box(group,L/2,y+H/2,0,W,H,B,wallMat);
-
- // Central corridor
- const corridor=2.8;
- const flatDepth=(B-corridor)/2;
-
- // Partition walls beside corridor, leaving doorway openings
- const doorW=1.1;
- const doorH=Math.min(2.1,H*.75);
-
- for(let side of [-1,1]){
-  const z=side*(corridor/2+flatDepth/2);
-
-  // Two flat divisions along length
-  for(let half of [-1,1]){
-   const cx=half*L/4;
-   const gap=doorW;
-   const seg=(L/2-gap)/2;
-
-   box(group,cx-L/4+seg/2,y+H/2,z,
-    seg,H,W,wallMat);
-
-   box(group,cx+L/4-seg/2,y+H/2,z,
-    seg,H,W,wallMat);
-
-   box(group,cx,y+H-(H-doorH)/2,z,
-    gap,H-doorH,W,wallMat);
-
-   makeDoor(group,cx-gap/2,y,z,0,gap,doorH);
-
-   createFlat(group,cx,z,y+.1,Math.min(flatDepth/3,3.2),level*4+(side===-1?1:3)+(half===1?1:0));
-  }
- }
-
- // Corridor floor
- box(group,0,y+.1,0,L,.08,corridor,material("#d5d0c6"));
-
- // Corridor lights
- for(let x=-L/2+3;x<L/2;x+=6){
-  const light=new THREE.PointLight(0xffe7bf,1.4,8);
-  light.position.set(x,y+H-.25,0);
-  group.add(light);
- }
-
- // Elevator shaft at center
- const shaftX=0;
- const shaftZ=0;
- box(group,shaftX,y+H/2,shaftZ,2.4,H,2.4,material("#6d7f91"));
- box(group,shaftX,y+H/2,shaftZ,2.0,H-.15,2.0,material("#263746"));
- box(group,shaftX,y+H/2,shaftZ-1.22,1.1,doorH,.08,material("#a8b6c4"));
-
- // Staircase near rear end
- for(let i=0;i<10;i++){
-  box(group,L*.39,y+i*.16+ .1,B*.28+i*.12,
-   2.1,.18,.55,material("#a6aeb7"));
- }
-
- // Windows
- for(let x of [-L*.32,L*.32]){
-  makeWindow(group,x,y+H*.6,-B/2+.08,2.1,1.35);
-  makeWindow(group,x,y+H*.6,B/2-.08,2.1,1.35);
- }
-
- label(group,level===0?"GROUND FLOOR":"FLOOR "+(level+1),0,y+H-.15,0);
-
-}
-
-// GROUND FLOOR PARKING
-
-function createParking(){
- const g=new THREE.Group();
- building.add(g);
-
- const y=.15;
- for(let i=0;i<6;i++){
-  const x=-12+i*4.8;
-
-  // Parking bay lines
-  box(g,x,y,-6,.06,.04,7,white);
-
-  // Simple parked cars
-  const car=new THREE.Group();
-  car.position.set(x,y,-6);
-  g.add(car);
-
-  box(car,0,.65,0,2.1,.75,3.8,material(i%2?"#c74646":"#426c9b"));
-  box(car,0,1.12,-.15,1.7,.45,1.8,glass);
-
-  for(let a of [-1,1]){
-   for(let b of [-1,1]){
-    const wheel=new THREE.Mesh(
-     new THREE.CylinderGeometry(.34,.34,.18,16),
-     dark
-    );
-    wheel.rotation.z=Math.PI/2;
-    wheel.position.set(a*1.05,.38,b*1.25);
-    car.add(wheel);
-   }
-  }
- }
-
- label(g,"CAR PARKING",0,2,-8);
- label(g,"RECEPTION",0,2,7);
-
- // Reception counter
- box(g,0,1,7,4,1.2,1.2,wood);
- box(g,0,1.65,7,3.5,.1,1,white);
-
- // Security room
- box(g,-10,1.5,7,3,3,3,material("#d2dce5"));
- label(g,"SECURITY", -10,3.3,7);
-}
-
-// EXTERIOR BALCONIES AND FACADE
-
-function createExterior(){
-
- const L=data.L;
- const B=data.B;
- const H=data.H;
- const total=data.F*H;
-
- for(let f=1;f<data.F;f++){
-  const y=f*H;
-
-  // Balcony slabs
-  for(let x of [-L*.3,L*.3]){
-   box(building,x,y+.4,-B/2-1.0,L*.28,.15,1.8,concrete);
-
-   // Balcony railings
-   box(building,x,y+1.1,-B/2-1.8,L*.28,.08,.08,dark);
-   box(building,x-L*.14,y+.8,-B/2-1.8,.08,.6,.08,dark);
-   box(building,x+L*.14,y+.8,-B/2-1.8,.08,.6,.08,dark);
-  }
- }
-
- // Roof
- box(building,0,total,0,L+.5,.3,B+.5,material("#647587"));
-
- // Roof parapet
- box(building,0,total+.55,-B/2,L+.4,1,.15,concrete);
- box(building,0,total+.55,B/2,L+.4,1,.15,concrete);
- box(building,-L/2,total+.55,0,.15,1,B,concrete);
- box(building,L/2,total+.55,0,.15,1,B,concrete);
-
- // Water tanks
- for(let x of [-7,7]){
-  box(building,x,total+1.8,0,2.5,2.3,2.5,material("#526e83"));
- }
-}
-
-// BUILD
-
-function buildApartment(){
-
- data.L=Number(document.getElementById("length").value);
- data.B=Number(document.getElementById("breadth").value);
- data.H=Number(document.getElementById("height").value);
- data.W=Number(document.getElementById("wall").value);
- data.F=5;
-
- if(!Number.isFinite(data.L)||!Number.isFinite(data.B)||
- !Number.isFinite(data.H)||!Number.isFinite(data.W)||
- data.L<15||data.L>60||data.B<12||data.B>40||
- data.H<2.5||data.H>4||data.W<.1||data.W>.5){
-  alert("Please enter valid building measurements.");
-  return;
- }
-
- scene.remove(building);
- building=new THREE.Group();
- scene.add(building);
- frontWalls=[];
- doorObjects=[];
-
- createParking();
-
- for(let i=1;i<data.F;i++){
-  createFloor(i);
- }
-
- // Ground floor has parking instead of flats
- createExterior();
-
- // Jacobian calculation
- const totalH=data.F*data.H;
- const determinant=data.L*data.B*totalH;
-
- document.getElementById("matrix").textContent=
- `[ ${data.L}   0   0 ]\n`+
- `[ 0   ${totalH}   0 ]\n`+
- `[ 0   0   ${data.B} ]\n\n`+
- `|J| = ${determinant.toFixed(2)} m³`;
-
- document.getElementById("totalHeight").textContent=totalH.toFixed(1)+" m";
- document.getElementById("area").textContent=(data.L*data.B).toFixed(1)+" m²";
- document.getElementById("volume").textContent=determinant.toFixed(1)+" m³";
-
- document.getElementById("status").textContent=
- "5-floor apartment generated. Use Exterior, Cutaway, Floor and Walk modes.";
-
- exteriorView();
-}
-
-// VIEWS
-
-function exteriorView(){
- walking=false;
- pointer.unlock();
- orbit.enabled=true;
-
- frontWalls.forEach(w=>w.visible=true);
-
- camera.position.set(data.L*1.6,data.F*data.H*1.05,data.B*1.8);
- orbit.target.set(0,data.F*data.H/2,0);
- orbit.update();
-
- document.getElementById("status").textContent=
- "Exterior View: Rotate, zoom and inspect the full apartment.";
-}
-
-function cutawayView(){
- walking=false;
- pointer.unlock();
- orbit.enabled=true;
-
- // Hide front wall and reveal inside
- frontWalls.forEach(w=>w.visible=false);
-
- camera.position.set(data.L*.85,data.F*data.H*.95,-data.B*1.7);
- orbit.target.set(0,data.F*data.H/2,0);
- orbit.update();
-
- document.getElementById("status").textContent=
- "Cutaway View: See the interior arrangement of all floors.";
-}
-
-function selectedFloorView(){
- walking=false;
- pointer.unlock();
- orbit.enabled=true;
-
- const f=Number(document.getElementById("floorSelect").value);
-
- // Show the selected floor area from an elevated angle
- frontWalls.forEach(w=>w.visible=false);
-
- camera.position.set(data.L*.8,f*data.H+data.H*2.5,-data.B*1.4);
- orbit.target.set(0,f*data.H+data.H*.4,0);
- orbit.update();
-
- document.getElementById("status").textContent=
- "Viewing Floor "+(f+1)+". Use mouse to rotate and zoom.";
-}
-
-// WALKTHROUGH
-
-function startWalk(){
- walking=true;
- orbit.enabled=false;
-
- const f=Number(document.getElementById("floorSelect").value);
- frontWalls.forEach(w=>w.visible=false);
-
- camera.position.set(-data.L*.32,f*data.H+1.7,0);
- camera.lookAt(-data.L*.32,f*data.H+1.7,-5);
-
- pointer.lock();
-
- document.getElementById("status").textContent=
- "Walking mode: Click inside the 3D area if required. Use W A S D and mouse. Press ESC to exit.";
-}
-
-pointer.addEventListener("unlock",()=>{
- walking=false;
- orbit.enabled=true;
-});
-
-document.addEventListener("keydown",e=>{
- keys[e.code]=true;
-});
-
-document.addEventListener("keyup",e=>{
- keys[e.code]=false;
-});
-
-function updateWalk(){
- if(!pointer.isLocked)return;
-
- const speed=.11;
-
- if(keys["KeyW"])pointer.moveForward(speed);
- if(keys["KeyS"])pointer.moveForward(-speed);
- if(keys["KeyA"])pointer.moveRight(-speed);
- if(keys["KeyD"])pointer.moveRight(speed);
-
- // Keep the camera within the selected floor boundary
- const f=Number(document.getElementById("floorSelect").value);
- const y=f*data.H+1.7;
-
- camera.position.x=THREE.MathUtils.clamp(
-  camera.position.x,-data.L/2+1,data.L/2-1
- );
- camera.position.z=THREE.MathUtils.clamp(
-  camera.position.z,-data.B/2+1,data.B/2-1
- );
- camera.position.y=y;
-}
-
-// BUTTONS
-
-document.getElementById("build").onclick=buildApartment;
-document.getElementById("exterior").onclick=exteriorView;
-document.getElementById("cutaway").onclick=cutawayView;
-document.getElementById("floorView").onclick=selectedFloorView;
-document.getElementById("walk").onclick=startWalk;
-document.getElementById("stopWalk").onclick=()=>{
- pointer.unlock();
- exteriorView();
-};
-
-// RESIZE
-
-window.addEventListener("resize",()=>{
- const w=container.clientWidth;
- const h=container.clientHeight;
- camera.aspect=w/h;
- camera.updateProjectionMatrix();
- renderer.setSize(w,h);
-});
-
-// ANIMATION
-
-function animate(){
- requestAnimationFrame(animate);
- updateWalk();
- if(!walking)orbit.update();
- renderer.render(scene,camera);
-}
-
-buildApartment();
-animate();
-
+function toggleWalk(on){walkMode=on;if(on){orbit.enabled=false;walker.lock();camera.position.set(-params.length*.25,(selectedFloor-1)*params.floorH+1.55,-params.width*.25);document.querySelector('#modeText').textContent='INTERIOR WALK';document.querySelector('#hint').textContent='Click view to lock mouse · W A S D to move · ESC to exit';}else{walker.unlock();orbit.enabled=true;document.querySelector('#modeText').textContent=cutaway?'CUTAWAY VIEW':'EXTERIOR VIEW';document.querySelector('#hint').textContent='Drag to orbit · Scroll to zoom · Select Interior walk to explore rooms';}}
+walker.addEventListener('unlock',()=>{if(walkMode){walkMode=false;orbit.enabled=true;document.querySelector('#walk').classList.remove('active');document.querySelector('#exterior').classList.add('active');document.querySelector('#modeText').textContent='EXTERIOR VIEW';}});
+document.querySelector('#rebuild').onclick=updateModel;
+document.querySelector('#exterior').onclick=()=>{toggleWalk(false);cutaway=false;selectedFloor=0;setFloorVisibility();document.querySelector('#exterior').classList.add('active');document.querySelector('#walk').classList.remove('active');document.querySelector('#modeText').textContent='EXTERIOR VIEW';};
+document.querySelector('#walk').onclick=()=>{document.querySelector('#walk').classList.add('active');document.querySelector('#exterior').classList.remove('active');toggleWalk(true);};
+document.querySelector('#cutaway').onclick=()=>{toggleWalk(false);cutaway=true;selectedFloor=0;building.children.forEach(o=>{if(o.position.z>params.width/2-.5&&o.position.y<params.floors*params.floorH)o.visible=false;});document.querySelector('#modeText').textContent='CUTAWAY VIEW';document.querySelector('#cutaway').classList.add('active');};
+document.querySelector('#allFloors').onclick=()=>{toggleWalk(false);cutaway=false;selectedFloor=0;building.children.forEach(o=>o.visible=true);document.querySelector('#modeText').textContent='ALL FLOORS';document.querySelector('#allFloors').classList.add('active');};
+document.querySelector('#floorSelect').oninput=e=>{selectedFloor=+e.target.value;cutaway=false;building.children.forEach(o=>{if(o.userData.floor!==undefined)o.visible=o.userData.floor===selectedFloor-1;});document.querySelector('#floorLabel').textContent=selectedFloor;document.querySelector('#modeText').textContent='FLOOR '+selectedFloor;};
+document.querySelector('#resetCam').onclick=()=>{toggleWalk(false);camera.position.set(params.length*1.45,params.floors*params.floorH*.95+12,params.width*2.1);orbit.target.set(0,params.floors*params.floorH*.45,0);orbit.update();};
+document.querySelector('#roofBtn').onclick=()=>{roofVisible=!roofVisible;building.children.forEach(o=>{if(o.position.y>params.floors*params.floorH+.1)o.visible=roofVisible;});};
+document.querySelector('#dayNight').onclick=()=>{night=!night;scene.background.set(night?0x071326:0x9fc6d8);scene.fog.color.set(night?0x071326:0x9fc6d8);sun.intensity=night?.35:3;ambient.intensity=night?.18:.35;scene.children.forEach(o=>{if(o.material===mats.lamp)o.material.emissive.set(night?0xffcc66:0x000000);});};
+window.addEventListener('keydown',e=>keys[e.code]=true);window.addEventListener('keyup',e=>keys[e.code]=false);
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h,false);}window.addEventListener('resize',resize);
+let prev=performance.now();function animate(now){requestAnimationFrame(animate);const dt=Math.min((now-prev)/1000,.05);prev=now;orbit.update();if(walkMode&&walker.isLocked){const speed=8*dt;if(keys.KeyW)walker.moveForward(speed);if(keys.KeyS)walker.moveForward(-speed);if(keys.KeyA)walker.moveRight(-speed);if(keys.KeyD)walker.moveRight(speed);camera.position.y=(selectedFloor-1)*params.floorH+1.55;}
+ for(const a of animated){if(a.type==='person'){a.obj.position.x+=Math.sin(now*.0007+a.phase)*dt*.5;}else if(a.type==='car'){a.obj.position.x+=dt*3;if(a.obj.position.x>95)a.obj.position.x=-95;}else if(a.type==='bird'){a.obj.position.x+=Math.sin(now*.0005+a.phase)*dt*1.2;a.obj.position.z+=Math.cos(now*.0004+a.phase)*dt*.8;a.wingL.rotation.z=Math.sin(now*.015+a.phase)*.5;a.wingR.rotation.z=-Math.sin(now*.015+a.phase)*.5;}}
+ renderer.render(scene,camera);}
+buildCity();updateModel();resize();requestAnimationFrame(animate);
 </script>
 </body>
 </html>
